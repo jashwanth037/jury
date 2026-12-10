@@ -1,35 +1,37 @@
 ﻿// --- STATE MANAGEMENT ---
 let currentAmount = 1.00;
+let lightboxReturnFocus = null;
+let celebrationReturnFocus = null;
 const photos = [
   {
     url: '/assets/gateway_pc_checkout.png?v=2',
-    badge: '💻 Desktop 2-Column Checkout',
-    title: 'Desktop 2-Column Checkout',
-    desc: 'Authentic desktop 2-column checkout frame with real-time dynamic QR, clean card at counter, live order summary, and verified merchant branding.'
+    badge: 'Desktop checkout',
+    title: 'Desktop checkout',
+    desc: 'JURY desktop checkout showing a payment QR and order details.'
   },
   {
     url: '/assets/gateway_mobile_checkout.png?v=2',
-    badge: '📱 Mobile Instant Sheet & UPI Intent',
-    title: 'Mobile Instant Sheet & UPI Intent',
-    desc: 'Native fluid mobile checkout bottom sheet with instant UPI app deep-linking (GPay, PhonePe, Paytm, CRED).'
+    badge: 'Mobile checkout',
+    title: 'Mobile checkout',
+    desc: 'Responsive mobile checkout with UPI app handoff.'
   },
   {
     url: '/assets/gateway_merchant_operations.png?v=2',
-    badge: '📊 Merchant Operations & Live Slots Hub',
-    title: 'Merchant Operations & Live Slots Hub',
-    desc: 'Crisp bright white operations dashboard with real-time slot allocation, floating cashier till dock, and observers status.'
+    badge: 'Merchant operations',
+    title: 'Merchant operations',
+    desc: 'Merchant operations view with queue and observer status.'
   },
   {
     url: '/assets/gateway_developer_dark_hub.png?v=2',
-    badge: '🌙 Developer Hub (Real Dark Mode)',
-    title: 'Developer Hub (Real Dark Mode)',
-    desc: 'Authentic obsidian real dark mode with multi-service supervisor, live host ports, and aggregate streaming terminal.'
+    badge: 'Developer control center',
+    title: 'Developer control center',
+    desc: 'Service supervisor and local development status.'
   },
   {
     url: '/assets/gateway_whitelabel_customizer.png?v=2',
-    badge: '🎨 White-Label Customizer & Mockup',
-    title: 'White-Label Customizer & Mockup',
-    desc: 'Live smartphone reflection with instant brand logo, custom color palette, trust seals, and conversion banners.'
+    badge: 'Branding options',
+    title: 'Branding options',
+    desc: 'Merchant branding and checkout customization view.'
   }
 ];
 let currentPhotoIndex = 0;
@@ -43,6 +45,7 @@ function switchGalleryPhoto(index, url, title, desc) {
   if (mainImg) {
     mainImg.style.opacity = '0.3';
     mainImg.src = url;
+    mainImg.alt = desc || title || 'JURY interface screenshot';
     setTimeout(() => { mainImg.style.opacity = '1'; }, 100);
   }
   if (badgeText) badgeText.textContent = title;
@@ -50,6 +53,7 @@ function switchGalleryPhoto(index, url, title, desc) {
   // Update thumbnails active state
   document.querySelectorAll('.thumb-card').forEach((el, i) => {
     el.classList.toggle('active', i === index);
+    el.setAttribute('aria-pressed', String(i === index));
   });
 }
 
@@ -57,16 +61,21 @@ function openLightbox() {
   const modal = document.getElementById('lightboxModal');
   const img = document.getElementById('lightboxImg');
   if (modal && img) {
+    lightboxReturnFocus = document.activeElement;
     img.src = photos[currentPhotoIndex].url;
+    img.alt = document.getElementById('mainGalleryImg')?.alt || photos[currentPhotoIndex].desc;
     modal.classList.add('active');
+    modal.querySelector('.lightbox-close-btn')?.focus();
   }
 }
 
 function closeLightbox() {
   const modal = document.getElementById('lightboxModal');
-  if (modal) {
-    modal.classList.remove('active');
-  }
+  if (!modal?.classList.contains('active')) return;
+  modal.classList.remove('active');
+  const returnFocus = lightboxReturnFocus;
+  lightboxReturnFocus = null;
+  if (returnFocus?.isConnected && typeof returnFocus.focus === 'function') returnFocus.focus();
 }
 
 // --- AMOUNT MODIFIER & BUY BOX ---
@@ -206,21 +215,54 @@ function showCelebrationModal(orderId, paymentId, amount) {
   const elAmount = document.getElementById('receiptAmountPaid');
 
   if (elOrder) elOrder.textContent = orderId || 'JURY-ORD-LIVE';
-  if (elPayment) elPayment.textContent = paymentId || 'pay_verified';
+  if (elPayment) elPayment.textContent = paymentId || 'reference-unavailable';
   if (elAmount) elAmount.textContent = '₹' + Number(amount).toFixed(2);
-  if (modal) modal.classList.add('active');
+  if (modal) {
+    celebrationReturnFocus = document.activeElement;
+    modal.classList.add('active');
+    modal.querySelector('.receipt-wallet-link')?.focus();
+  }
 }
 
 function closeCelebrationModal() {
   const modal = document.getElementById('celebrationModal');
-  if (modal) modal.classList.remove('active');
+  if (!modal?.classList.contains('active')) return;
+  modal.classList.remove('active');
+  const returnFocus = celebrationReturnFocus;
+  celebrationReturnFocus = null;
+  if (returnFocus?.isConnected && typeof returnFocus.focus === 'function') returnFocus.focus();
 }
 
-// Keydown ESC to close modals
-window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    closeLightbox();
-    closeCelebrationModal();
+// Keep keyboard focus within whichever dialog is currently visible.
+window.addEventListener('keydown', event => {
+  const modal = document.querySelector('#celebrationModal.active, #lightboxModal.active');
+  if (!modal) return;
+
+  if (event.key === 'Escape') {
+    if (modal.id === 'celebrationModal') closeCelebrationModal();
+    else closeLightbox();
+    event.preventDefault();
+    return;
+  }
+
+  if (event.key !== 'Tab') return;
+  const focusable = [...modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+  if (!focusable.length) {
+    event.preventDefault();
+    return;
+  }
+
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (!modal.contains(document.activeElement)) {
+    event.preventDefault();
+    first.focus();
+  } else if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
   }
 });
 

@@ -13,7 +13,7 @@
 
 ### A Self-Hosted UPI Payment Gateway for Merchants
 
-**Originally created by [Gaurav](https://github.com/gxurav1710). The project is now maintained by [Zenuxs](https://zenuxs.in).**
+**Project name: JURY.**
 **0% Gateway Fees • Direct-to-Bank Settlement • WhatsApp Pre-Checkout OTP • Bank SMS & Gmail Observers**
 
 > [!IMPORTANT]
@@ -247,7 +247,7 @@ This section is a practical project warning, not a certification, compliance che
 
 ### Prerequisites
 
-- **Node.js `>= 22.13.0` LTS** (Recommended: Node 24 LTS, `node -v`) for native `node:sqlite` (`DatabaseSync`) engine.
+- **Node.js `>= 24.22.1`** for the native `node:sqlite` engine. Check your version with `node -v`.
   `node:sqlite` was added in Node 22.5.0 but only unflagged in **22.13.0**, so 22.5.0–22.12.x cannot run this project without `--experimental-sqlite`.
 - Standard Linux, macOS, or Windows host
 - _External database services (PostgreSQL/Redis) are completely optional!_
@@ -257,12 +257,12 @@ This section is a practical project warning, not a certification, compliance che
 
 ### Native Host Quickstart
 
-#### 1. Clone & Install Dependencies
+#### 1. Get the Source & Install Dependencies
 
 Standard `npm install` works out-of-the-box across all packages and apps without any protocol issues:
 
 ```bash
-git clone https://github.com/jury/jury.git
+git clone <your-repository-url> jury
 cd jury
 npm install
 ```
@@ -281,8 +281,6 @@ On first launch, JURY automatically provisions `data/jury.sqlite`, creates the d
 
 ```bash
 npm run dev
-# or
-npm start
 ```
 
 The services can then be accessed at the following local addresses:
@@ -292,6 +290,19 @@ The services can then be accessed at the following local addresses:
 - **JURY Showcase Demo Store:** [`http://localhost:5000`](http://localhost:5000)
 - **Payment REST API:** [`http://localhost:6100`](http://localhost:6100)
 - **Customer Checkout Portal:** [`http://localhost:7000`](http://localhost:7000)
+- **Payment Help:** [`http://localhost:3000`](http://localhost:3000)
+- **Google Messages / SMS Observer:** [`http://localhost:6002`](http://localhost:6002)
+- **Gmail Payment Observer:** [`http://localhost:6003`](http://localhost:6003)
+
+To unlock either operator dashboard, enter the configured `ADMIN_API_TOKEN` or the token in `data/.secrets/admin_api_token`.
+
+For a real UPI checkout, configure the merchant’s receiving UPI account, connect an SMS observer for that account, and connect the WhatsApp OTP sender in Merchant Admin. A matching bank alert advances the checkout to **Payment observed**. Import the receiving account’s CSV under **Operations → Bank statements** to reconcile the transaction. The demo wallet credits the order after the signed `RECONCILED` webhook arrives.
+
+### Browser demo with simulated funds
+
+Run `npm run demo:sandbox` and open [localhost:5100](http://localhost:5100/). Start a test checkout, enter the displayed code, simulate the bank credit, and import the test statement. The balance starts at 50 coins and rises by 12 when the demo store accepts the signed reconciliation webhook.
+
+The sandbox uses a loopback mock bank and in-memory databases. Stopping it clears its orders and wallet. The existing Showcase Store continues to run on port 5000.
 
 ### 4. Run the Full Regression Test Suite
 
@@ -301,17 +312,10 @@ Run the curated test suites across packages, apps, and chaos harnesses, includin
 npm test
 ```
 
-```text
-============================================================
- JURY — FULL REGRESSION TEST RUNNER
-Running 31 curated test suites...
-============================================================
-[1/31] Testing packages/common/src/__tests__/common.test.js...  PASS (0.22s)
-...
-[31/31] Testing scripts/production-infrastructure.test.js...  PASS (0.17s)
-============================================================
- ALL 31 TEST SUITES PASSED CLEANLY (Total: 17.68s)
-============================================================
+The isolated web payment test uses an authenticated loopback mock bank and disposable databases. It checks both Gmail and SMS ingestion, statement reconciliation, signed webhook delivery, and single wallet credit after a store restart.
+
+```bash
+npm run test:payment
 ```
 
 <br/>
@@ -653,9 +657,9 @@ Deep-dive engineering manuals and operational runbooks are available in the [`/d
 | [`docs/MERCHANT_INTEGRATION.md`](docs/MERCHANT_INTEGRATION.md)             | Full developer integration guide, SDK methods & webhooks   |
 | [`docs/WHITE_LABEL.md`](docs/WHITE_LABEL.md)                               | White-label branding customizer, domains & Cloudflare      |
 | [`docs/OPERATIONS_TROUBLESHOOTING.md`](docs/OPERATIONS_TROUBLESHOOTING.md) | Production operations, logs, diagnostics & troubleshooting |
-| [`PAYMENT_INTEGRATION_GUIDE.md`](PAYMENT_INTEGRATION_GUIDE.md)             | Fins & Wings manual UPI checkout, webhook, and admin verification flow |
-| [`SECURITY_REMEDIATION_REPORT.md`](SECURITY_REMEDIATION_REPORT.md)         | Manual UPI security posture, findings, and remaining blockers |
-| [`DEPLOYMENT_CHECKLIST.md`](DEPLOYMENT_CHECKLIST.md)                       | Production readiness checks; deployment is not included in this work |
+| [`docs/DEVELOPER_INTEGRATION.md`](docs/DEVELOPER_INTEGRATION.md)           | JURY merchant SDK and webhook integration guide |
+| [`SECURITY_AUDIT.md`](SECURITY_AUDIT.md)                                   | Current experimental security posture and deployment blockers |
+| [`docs/OPERATIONS_TROUBLESHOOTING.md`](docs/OPERATIONS_TROUBLESHOOTING.md) | Operations, recovery, and troubleshooting guidance |
 | [`openapi.yaml`](openapi.yaml)                                             | Official OpenAPI 3.0 REST API specification                |
 
 <br/>

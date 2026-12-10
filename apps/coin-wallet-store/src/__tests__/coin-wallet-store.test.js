@@ -100,6 +100,25 @@ describe('Coin Top-Up Wallet Demo Store Integration Tests', () => {
     assert.ok(res.body.includes('/assets/gateway_pc_checkout.png'));
   });
 
+  test('GET / explains the experimental demo safely and preserves its landing-page actions', async () => {
+    const res = await request('/');
+    assert.equal(res.status, 200);
+    assert.ok(res.body.includes('JURY is an experimental, self-hosted UPI checkout project.'));
+    assert.ok(res.body.includes('A live checkout may move real money'));
+    assert.ok(res.body.includes('RECONCILED'));
+    assert.ok(res.body.includes('id="btnInitiateCheckout"'));
+    assert.ok(res.body.includes('id="customAmountInput"'));
+    assert.ok(res.body.includes('data-jury-pay'));
+    assert.ok(res.body.includes('href="/wallet"'));
+    assert.ok(res.body.includes('href="/openapi.yaml"'));
+    for (const route of ['/order-success', '/order-failed', '/order-suspicious', '/order-expired', '/order-cancelled']) {
+      assert.ok(res.body.includes(`href="${route}`), `expected an outcome preview link for ${route}`);
+    }
+    assert.equal(res.body.includes('Payment Verified!'), false);
+    assert.equal(res.body.includes('License Token'), false);
+    assert.equal(res.body.includes('verified by banking observers'), false);
+  });
+
   test('POST /api/checkout initiates payment gateway session and returns checkoutUrl', async () => {
     const checkoutRes = await request('/api/checkout', {
       method: 'POST',
@@ -477,8 +496,20 @@ describe('Coin Top-Up Wallet Demo Store Integration Tests', () => {
     const res = await request('/css/store.css');
     assert.equal(res.status, 200);
     assert.ok(res.headers['content-type'].includes('text/css'));
-    assert.ok(res.body.includes('--primary: #2563eb'));
-    assert.ok(res.body.includes('table-responsive-wrapper'));
+      assert.ok(res.body.includes('--primary: #2f6d54'));
+    assert.ok(res.body.includes('.outcome-grid'));
+  });
+
+  test('GET /css/store.css provides the classic responsive accessible landing design', async () => {
+    const res = await request('/css/store.css');
+    assert.equal(res.status, 200);
+    assert.ok(res.body.includes('--paper: #fafbf8'));
+    assert.ok(res.body.includes('--forest: #2f6d54'));
+    assert.ok(res.body.includes('.hero-section'));
+    assert.ok(res.body.includes('font-family: Georgia'));
+    assert.ok(res.body.includes('@media (max-width: 760px)'));
+    assert.ok(res.body.includes(':focus-visible'));
+    assert.ok(res.body.includes('prefers-reduced-motion'));
   });
 
   test('GET /js/store.js serves modular client script with proper Content-Type', async () => {
@@ -487,6 +518,13 @@ describe('Coin Top-Up Wallet Demo Store Integration Tests', () => {
     assert.ok(res.headers['content-type'].includes('application/javascript'));
     assert.ok(res.body.includes('startGatewayPurchase'));
     assert.ok(res.body.includes('jury:payment:success'));
+  });
+
+  test('GET /js/store.js avoids client-side payment verification claims', async () => {
+    const res = await request('/js/store.js');
+    assert.equal(res.status, 200);
+    assert.equal(res.body.includes('pay_verified'), false);
+    assert.equal(res.body.includes('verified merchant branding'), false);
   });
 
   test('Security: directory traversal attempts on public static assets are blocked', async () => {
